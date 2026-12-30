@@ -14,7 +14,9 @@ import type {
   ExploreStackParamList,
 } from "../navigation/types";
 
-import { packages } from "../data/packages";
+import {
+  useCatalog,
+} from "../context/CatalogContext";
 
 import { colors, spacing } from "../theme";
 import { packageDetails } from "../data/packageDetails";
@@ -33,7 +35,7 @@ export default function PackageDetailsScreen({
   navigation,
 }: Props) {
   const { packageId, travelType } = route.params;
-
+  const { packages } = useCatalog();
   const trip = packages.find(
     (item) => item.id === packageId
   );

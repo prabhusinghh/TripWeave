@@ -13,7 +13,9 @@ import type {
   ExploreStackParamList,
 } from "../navigation/types";
 
-import { packages } from "../data/packages";
+import {
+  useCatalog,
+} from "../context/CatalogContext";
 
 import { colors } from "../theme";
 
@@ -26,7 +28,7 @@ export default function PlannerProfileScreen({
   route,
 }: Props) {
   const { plannerName } = route.params;
-
+  const { packages } = useCatalog();
   const plannerPackages = packages.filter(
     (trip) => trip.planner === plannerName
   );

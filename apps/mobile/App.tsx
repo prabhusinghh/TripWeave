@@ -10,13 +10,19 @@ import {
   TripSelectionProvider,
 } from "./src/context/TripSelectionContext";
 
+import {
+  CatalogProvider,
+} from "./src/context/CatalogContext";
+
 export default function App() {
   return (
     <SafeAreaProvider>
       <TripSelectionProvider>
         <StatusBar style="dark" />
 
-        <AppNavigator />
+        <CatalogProvider>
+          <AppNavigator />
+        </CatalogProvider>
       </TripSelectionProvider>
     </SafeAreaProvider>
   );

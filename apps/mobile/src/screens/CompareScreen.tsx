@@ -21,8 +21,8 @@ import {
 } from "../context/TripSelectionContext";
 
 import {
-  packages,
-} from "../data/packages";
+  useCatalog,
+} from "../context/CatalogContext";
 
 import {
   comparePackages,
@@ -61,14 +61,14 @@ export default function CompareScreen({
     toggleComparison,
     clearComparison,
   } = useTripSelection();
-
+const { packages } = useCatalog();
   const selectedPackages = useMemo(
-    () =>
-      packages.filter((trip) =>
-        comparisonIds.includes(trip.id)
-      ),
-    [comparisonIds]
-  );
+  () =>
+    packages.filter((trip) =>
+      comparisonIds.includes(trip.id)
+    ),
+  [packages, comparisonIds]
+);
 
   const comparison = useMemo(
     () =>

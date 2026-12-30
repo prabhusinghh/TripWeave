@@ -23,7 +23,9 @@ import TravelTypeSelector from "../components/TravelTypeSelector";
 
 import PackageFiltersModal from "../components/PackageFiltersModal";
 
-import { packages } from "../data/packages";
+import {
+  useCatalog,
+} from "../context/CatalogContext";
 
 import { colors, spacing, radius } from "../theme";
 
@@ -60,6 +62,7 @@ type Props = NativeStackScreenProps<
 export default function HomeScreen({
   navigation,
 }: Props) {
+  const { packages } = useCatalog();
   const {
   travelType,
   setTravelType,
@@ -84,17 +87,18 @@ export default function HomeScreen({
   // Derive filtered data using useMemo.
 
   const displayedPackages = useMemo(() => {
-    return filterPackages(
-      packages,
-      debouncedSearch,
-      travelType,
-      filters
-    );
-  }, [
+  return filterPackages(
+    packages,
     debouncedSearch,
     travelType,
-    filters,
-  ]);
+    filters
+  );
+}, [
+  packages,
+  debouncedSearch,
+  travelType,
+  filters,
+]);
 
   const activeFilterCount = [
     filters.maxBudget !== null,

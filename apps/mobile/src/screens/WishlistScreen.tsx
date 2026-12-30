@@ -19,8 +19,8 @@ import {
 } from "../context/TripSelectionContext";
 
 import {
-  packages,
-} from "../data/packages";
+  useCatalog,
+} from "../context/CatalogContext";
 
 import PackageCard from "../components/PackageCard";
 
@@ -45,7 +45,7 @@ export default function WishlistScreen({
     comparisonIds,
     travelType,
   } = useTripSelection();
-
+const { packages } = useCatalog();
   const savedPackages = packages.filter(
     (trip) => wishlistIds.includes(trip.id)
   );
