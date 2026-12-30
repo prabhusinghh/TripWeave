@@ -24,6 +24,9 @@ import {
 } from "./types";
 
 import { colors } from "../theme";
+import WishlistScreen from "../screens/WishlistScreen";
+
+import CompareScreen from "../screens/CompareScreen";
 
 const Stack =
   createNativeStackNavigator<ExploreStackParamList>();
@@ -69,9 +72,30 @@ function ExploreNavigator() {
           headerBackVisible: true,
         }}
       />
+
+      <Stack.Screen
+        name="Wishlist"
+        component={WishlistScreen}
+        options={{
+          title: "Saved Packages",
+          headerShown: true,
+          headerBackVisible: true,
+        }}
+      />
+
+      <Stack.Screen
+        name="Compare"
+        component={CompareScreen}
+        options={{
+          title: "Compare Packages",
+          headerShown: true,
+          headerBackVisible: true,
+        }}
+      />
     </Stack.Navigator>
   );
 }
+
 
 export default function AppNavigator() {
   return (

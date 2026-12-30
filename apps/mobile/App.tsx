@@ -6,12 +6,18 @@ import {
 
 import AppNavigator from "./src/navigation/AppNavigator";
 
+import {
+  TripSelectionProvider,
+} from "./src/context/TripSelectionContext";
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <TripSelectionProvider>
+        <StatusBar style="dark" />
 
-      <AppNavigator />
+        <AppNavigator />
+      </TripSelectionProvider>
     </SafeAreaProvider>
   );
 }
