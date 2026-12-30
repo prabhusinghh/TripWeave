@@ -29,8 +29,8 @@ import {
 } from "../utils/comparePackages";
 
 import {
-  formatMoney,
-} from "../utils/formatMoney";
+  formatQuote,
+} from "../utils/calculatePricing";
 
 import TravelTypeSelector from "../components/TravelTypeSelector";
 
@@ -39,6 +39,7 @@ import {
   spacing,
   radius,
 } from "../theme";
+
 
 type Props = NativeStackScreenProps<
   ExploreStackParamList,
@@ -126,82 +127,107 @@ export default function CompareScreen({
     ).size > 1;
 
   const rows: ComparisonRow[] = [
-    {
-      label: "Destination",
-      values: selectedPackages.map(
-        (trip) => trip.destination
-      ),
-    },
+  {
+    label: "Destination",
 
-    {
-      label: "Planner",
-      values: selectedPackages.map(
-        (trip) => trip.planner
-      ),
-    },
-
-    {
-      label: "Duration",
-      values: selectedPackages.map(
-        (trip) =>
-          `${trip.days}D / ${trip.nights}N`
-      ),
-    },
-
-    {
-      label: "Total Price",
-      values: comparison.calculated.map(
-        (trip) => formatMoney(trip.totalPrice)
-      ),
-    },
-
-    {
-      label: "Per Person",
-      values: comparison.calculated.map(
-        (trip) =>
-          formatMoney(trip.pricePerPerson)
-      ),
-    },
-
-    {
-      label: "Per Day",
-      values: comparison.calculated.map(
-        (trip) =>
-          formatMoney(trip.pricePerDay)
-      ),
-    },
-
-    {
-      label: "Per Person / Day",
-      values: comparison.calculated.map(
-        (trip) =>
-          formatMoney(
-            trip.pricePerPersonPerDay
-          )
-      ),
-    },
-
-    ...comparison.allFacilities.map(
-      (facility) => ({
-        label: facility,
-
-        values: selectedPackages.map(
-          (trip) => {
-            const included =
-              trip.inclusions.some(
-                (item) =>
-                  item.trim().toLowerCase() ===
-                  facility
-              );
-
-            return included
-              ? "✓ Included"
-              : "Not listed";
-          }
-        ),
-      })
+    values: selectedPackages.map(
+      (trip) => trip.destination
     ),
-  ];
+  },
+
+  {
+    label: "Planner",
+
+    values: selectedPackages.map(
+      (trip) => trip.planner
+    ),
+  },
+
+  {
+    label: "Duration",
+
+    values: selectedPackages.map(
+      (trip) =>
+        `${trip.days}D / ${trip.nights}N`
+    ),
+  },
+
+  {
+    label: "Base Price",
+
+    values: comparison.calculated.map(
+      (trip) => formatQuote(trip.basePrice)
+    ),
+  },
+
+  {
+    label: "Mandatory Fees",
+
+    values: comparison.calculated.map(
+      (trip) =>
+        formatQuote(trip.mandatoryFees)
+    ),
+  },
+
+  {
+    label: "Total Price",
+
+    values: comparison.calculated.map(
+      (trip) =>
+        formatQuote(trip.totalPrice)
+    ),
+  },
+
+  {
+    label: "Per Person",
+
+    values: comparison.calculated.map(
+      (trip) =>
+        formatQuote(trip.pricePerPerson)
+    ),
+  },
+
+  {
+    label: "Per Day",
+
+    values: comparison.calculated.map(
+      (trip) =>
+        formatQuote(trip.pricePerDay)
+    ),
+  },
+
+  {
+    label: "Per Person / Day",
+
+    values: comparison.calculated.map(
+      (trip) =>
+        formatQuote(
+          trip.pricePerPersonPerDay
+        )
+    ),
+  },
+
+  ...comparison.allFacilities.map(
+    (facility) => ({
+      label: facility,
+
+      values: selectedPackages.map(
+        (trip) => {
+          const included =
+            trip.inclusions.some(
+              (item) =>
+                item.trim().toLowerCase() ===
+                facility
+            );
+
+          return included
+            ? "✓ Included"
+            : "Not listed";
+        }
+      ),
+    })
+  ),
+];
 
   return (
     <ScrollView
@@ -223,14 +249,16 @@ export default function CompareScreen({
 
       <View style={styles.recommendation}>
         <Text style={styles.recommendationTitle}>
-          Lowest Total Price
-        </Text>
+  Lowest Known Total Price
+</Text>
 
         <Text style={styles.recommendationName}>
-          {bestPricePackages
-            .map((trip) => trip.title)
-            .join(" and ")}
-        </Text>
+  {bestPricePackages.length > 0
+    ? bestPricePackages
+        .map((trip) => trip.title)
+        .join(" and ")
+    : "Complete quote required"}
+</Text>
 
         {bestPricePackages.length > 1 && (
           <Text style={styles.subtitle}>

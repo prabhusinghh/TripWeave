@@ -4,78 +4,65 @@ import type {
 } from "../types/travel";
 
 import {
-  travellerCounts,
-} from "../types/travel";
-
-export interface ComparedPackage {
-  id: string;
-
-  title: string;
-
-  totalPrice: number;
-
-  pricePerPerson: number;
-
-  pricePerDay: number;
-
-  pricePerPersonPerDay: number;
-}
+  calculatePricing,
+} from "./calculatePricing";
 
 export function comparePackages(
   packages: TravelPackage[],
   travelType: TravelType
 ) {
-  const guests =
-    travellerCounts[travelType];
+  const calculated = packages.map((trip) => {
+    const price = calculatePricing(
+      trip,
+      travelType
+    );
 
-  const calculated: ComparedPackage[] =
-    packages.map((trip) => {
-      const totalPrice =
-        trip.totalsInPaise[travelType];
+    return {
+      id: trip.id,
 
-      const pricePerPerson =
-        totalPrice / guests;
+      title: trip.title,
 
-      const pricePerDay =
-        totalPrice / trip.days;
+      basePrice: price.basePrice,
 
-      const pricePerPersonPerDay =
-        totalPrice / (guests * trip.days);
+      mandatoryFees: price.mandatoryFees,
 
-      return {
-        id: trip.id,
+      totalPrice: price.mandatoryTotal,
 
-        title: trip.title,
+      pricePerPerson: price.perPerson,
 
-        totalPrice,
+      pricePerDay:
+        price.mandatoryTotal === null
+          ? null
+          : Math.round(
+              price.mandatoryTotal / trip.days
+            ),
 
-        pricePerPerson:
-          Math.round(pricePerPerson),
+      pricePerPersonPerDay:
+        price.perPersonPerDay,
+    };
+  });
 
-        pricePerDay:
-          Math.round(pricePerDay),
-
-        pricePerPersonPerDay:
-          Math.round(pricePerPersonPerDay),
-      };
-    });
+  const knownPrices = calculated
+    .map((trip) => trip.totalPrice)
+    .filter(
+      (price): price is number =>
+        price !== null
+    );
 
   const lowestPrice =
-    calculated.length > 0
-      ? Math.min(
-          ...calculated.map(
-            (trip) => trip.totalPrice
-          )
-        )
+    knownPrices.length > 0
+      ? Math.min(...knownPrices)
       : null;
 
-  const cheapestPackageIds = calculated
-    .filter(
-      (trip) => trip.totalPrice === lowestPrice
-    )
-    .map((trip) => trip.id);
-
-  // Collect every distinct included facility.
+  const cheapestPackageIds =
+    lowestPrice === null
+      ? []
+      : calculated
+          .filter(
+            (trip) =>
+              trip.totalPrice === lowestPrice
+          )
+          .map((trip) => trip.id);
 
   const allFacilities = Array.from(
     new Set(

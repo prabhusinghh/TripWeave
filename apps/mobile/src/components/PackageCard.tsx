@@ -2,6 +2,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing } from "../theme";
 import { TravelPackage, TravelType, travellerCounts } from "../types/travel";
 import { formatMoney } from "../utils/formatMoney";
+import {
+  calculatePricing,
+  formatQuote,
+} from "../utils/calculatePricing";
 
 interface Props {
   trip: TravelPackage;
@@ -10,8 +14,12 @@ interface Props {
 }
 
 export default function PackageCard({ trip, travelType, onPress }: Props) {
-  const guests = travellerCounts[travelType];
-  const total = trip.totalsInPaise[travelType];
+const price = calculatePricing(
+  trip,
+  travelType
+);
+
+const guests = price.guests;
 
   return (
     <Pressable
@@ -34,12 +42,25 @@ export default function PackageCard({ trip, travelType, onPress }: Props) {
           ))}
         </View>
         <View style={styles.priceRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.caption}>Estimated total · {guests} {guests === 1 ? "guest" : "guests"}</Text>
-            <Text style={styles.total}>{formatMoney(total)}</Text>
-            <Text style={styles.caption}>{formatMoney(Math.round(total / guests))} per person</Text>
-          </View>
-        </View>
+  <View style={{ flex: 1 }}>
+    <Text style={styles.caption}>
+      Mandatory total · {guests} traveller(s)
+    </Text>
+
+    <Text style={styles.total}>
+      {formatQuote(price.mandatoryTotal)}
+    </Text>
+
+    <Text style={styles.caption}>
+      {formatQuote(price.perPerson)} per person
+    </Text>
+
+    <Text style={styles.caption}>
+      Base package:{" "}
+      {formatMoney(price.basePrice)}
+    </Text>
+  </View>
+</View>
       </View>
     </Pressable>
   );

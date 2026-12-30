@@ -16,18 +16,12 @@ import type {
 
 import { packages } from "../data/packages";
 
-import {
-  travellerCounts,
-} from "../types/travel";
-
-import {
-  formatMoney,
-} from "../utils/formatMoney";
-
 import { colors, spacing } from "../theme";
 import { packageDetails } from "../data/packageDetails";
 
 import PackageInformation from "../components/PackageInformation";
+import PriceBreakdown from
+  "../components/PriceBreakdown";
 
 type Props = NativeStackScreenProps<
   ExploreStackParamList,
@@ -53,8 +47,6 @@ export default function PackageDetailsScreen({
     );
   }
 
-  const total = trip.totalsInPaise[travelType];
-  const guests = travellerCounts[travelType];
 
   return (
     <ScrollView
@@ -146,25 +138,10 @@ export default function PackageDetailsScreen({
   </View>
 )}
 
-      <View style={styles.priceCard}>
-        <Text style={styles.heading}>
-          Package Price
-        </Text>
-
-        <Text style={styles.description}>
-          {travelType} · {guests} traveller(s)
-        </Text>
-
-        <Text style={styles.price}>
-          {formatMoney(total)}
-        </Text>
-
-        <Text style={styles.description}>
-          {formatMoney(
-            Math.round(total / guests)
-          )} per person
-        </Text>
-      </View>
+      <PriceBreakdown
+  trip={trip}
+  travelType={travelType}
+/>
 
       <Text style={styles.notice}>
         Sample package. Booking is coming soon.
