@@ -8,102 +8,44 @@ import {
 } from "../types/travel";
 
 import type {
-  ChargeRule,
-  CalculatedCharge,
   PriceQuote,
 } from "../types/pricing";
 
-import {
-  pricingRules,
-} from "../data/pricingRules";
-
 import { formatMoney } from "./formatMoney";
-
-function calculateCharge(
-  charge: ChargeRule,
-  guests: number
-): CalculatedCharge {
-  const quantity =
-    charge.unit === "person"
-      ? guests
-      : 1;
-
-  return {
-    id: charge.id,
-
-    label: charge.label,
-
-    unitPrice: charge.amountInPaise,
-
-    quantity,
-
-    total:
-      charge.amountInPaise * quantity,
-
-    unit: charge.unit,
-  };
-}
 
 export function calculatePricing(
   trip: TravelPackage,
   travelType: TravelType
 ): PriceQuote {
-  const guests =
-    travellerCounts[travelType];
+  const serverQuote =
+    trip.quotes?.[travelType];
 
-  const basePrice =
-    trip.totalsInPaise[travelType];
+  if (serverQuote) {
+    return serverQuote;
+  }
 
-  const rules = pricingRules[trip.id];
-
-  const mandatoryCharges =
-    (rules?.mandatoryCharges ?? []).map(
-      (charge) =>
-        calculateCharge(charge, guests)
-    );
-
-  const optionalCharges =
-    (rules?.optionalCharges ?? []).map(
-      (charge) =>
-        calculateCharge(charge, guests)
-    );
-
-  const mandatoryFees =
-    rules?.mandatoryComplete === true
-      ? mandatoryCharges.reduce(
-          (sum, charge) =>
-            sum + charge.total,
-          0
-        )
-      : null;
-
-  const mandatoryTotal =
-    mandatoryFees === null
-      ? null
-      : basePrice + mandatoryFees;
+  // No server quote is available.
+  // Do not assume that additional charges
+  // are zero.
 
   return {
-    basePrice,
-    guests,
-    mandatoryCharges,
-    optionalCharges,
-    mandatoryFees,
-    mandatoryTotal,
+    basePrice:
+      trip.totalsInPaise[travelType],
 
-    perPerson:
-      mandatoryTotal === null
-        ? null
-        : Math.round(
-            mandatoryTotal / guests
-          ),
+    guests:
+      travellerCounts[travelType],
 
-    perPersonPerDay:
-      mandatoryTotal === null
-        ? null
-        : Math.round(
-            mandatoryTotal /
-              (guests * trip.days)
-          ),
+    mandatoryCharges: [],
+
+    optionalCharges: [],
+
+    mandatoryFees: null,
+
+    mandatoryTotal: null,
+
+    perPerson: null,
+
+    perPersonPerDay: null,
   };
 }
 

@@ -1,67 +1,29 @@
 import type {
   TravelPackage,
+  TravelType,
 } from "../types/travel";
 
-function isRecord(
-  value: unknown
-): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null
-  );
-}
+import type {
+  PackageFilters,
+} from "../types/filters";
 
-function isNonNegativeInteger(
-  value: unknown
-): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isSafeInteger(value) &&
-    value >= 0
-  );
-}
+import {
+  defaultFilters,
+} from "../types/filters";
 
-function isTravelPackage(
-  value: unknown
-): value is TravelPackage {
-  if (!isRecord(value)) {
-    return false;
-  }
+import {
+  packagePageSchema,
+  packageDetailResponseSchema,
+} from "./packageSchemas";
 
-  const prices = value.totalsInPaise;
+import type {
+  PackagePage,
+} from "./packageSchemas";
 
-  if (!isRecord(prices)) {
-    return false;
-  }
-
-  return (
-    typeof value.id === "string" &&
-    typeof value.title === "string" &&
-    typeof value.origin === "string" &&
-    typeof value.destination === "string" &&
-    typeof value.region === "string" &&
-    typeof value.planner === "string" &&
-
-    isNonNegativeInteger(value.days) &&
-    value.days > 0 &&
-
-    isNonNegativeInteger(value.nights) &&
-
-    Array.isArray(value.inclusions) &&
-    value.inclusions.every(
-      (item: unknown) =>
-        typeof item === "string"
-    ) &&
-
-    isNonNegativeInteger(prices.Solo) &&
-    isNonNegativeInteger(prices.Couple) &&
-    isNonNegativeInteger(prices.Group)
-  );
-}
-
-export async function fetchPackages(
+async function requestJson(
+  path: string,
   signal?: AbortSignal
-): Promise<TravelPackage[]> {
+): Promise<unknown> {
   const apiUrl =
     process.env.EXPO_PUBLIC_API_URL;
 
@@ -77,7 +39,7 @@ export async function fetchPackages(
   );
 
   const response = await fetch(
-    `${baseUrl}/api/packages`,
+    `${baseUrl}${path}`,
     {
       method: "GET",
 
@@ -91,22 +53,124 @@ export async function fetchPackages(
 
   if (!response.ok) {
     throw new Error(
-      `Request failed: ${response.status}`
+      `API request failed: ${response.status}`
     );
   }
 
-  const result: unknown =
-    await response.json();
+  return response.json();
+}
 
-  if (
-    !isRecord(result) ||
-    !Array.isArray(result.data) ||
-    !result.data.every(isTravelPackage)
-  ) {
-    throw new Error(
-      "Invalid package response from server"
+export async function fetchPackagePage(
+  searchQuery: string,
+  travelType: TravelType,
+  filters: PackageFilters,
+  page: number,
+  limit: number = 10,
+  signal?: AbortSignal
+): Promise<PackagePage> {
+  const params = new URLSearchParams();
+
+  params.set("q", searchQuery.trim());
+
+  params.set(
+    "travelType",
+    travelType
+  );
+
+  params.set(
+    "stayType",
+    filters.stayType
+  );
+
+  params.set(
+    "mealType",
+    filters.mealType
+  );
+
+  params.set(
+    "sortBy",
+    filters.sortBy
+  );
+
+  params.set(
+    "page",
+    String(page)
+  );
+
+  params.set(
+    "limit",
+    String(limit)
+  );
+
+  if (filters.maxBudget !== null) {
+    params.set(
+      "maxBudget",
+      String(filters.maxBudget)
     );
   }
 
-  return result.data;
+  if (filters.maxDays !== null) {
+    params.set(
+      "maxDays",
+      String(filters.maxDays)
+    );
+  }
+
+  const result = await requestJson(
+    `/api/packages?${params.toString()}`,
+    signal
+  );
+
+  return packagePageSchema.parse(result);
+}
+
+// Used by CatalogContext for the existing
+// wishlist, comparison and planner screens.
+
+export async function fetchPackages(
+  signal?: AbortSignal
+): Promise<TravelPackage[]> {
+  const packages: TravelPackage[] = [];
+
+  let page = 1;
+
+  let hasNext = true;
+
+  while (hasNext) {
+    const result =
+      await fetchPackagePage(
+        "",
+        "Solo",
+        defaultFilters,
+        page,
+        50,
+        signal
+      );
+
+    packages.push(...result.data);
+
+    hasNext =
+      result.pagination.hasNext;
+
+    page++;
+  }
+
+  return packages;
+}
+
+export async function fetchPackageDetails(
+  packageId: string,
+  signal?: AbortSignal
+) {
+  const result = await requestJson(
+    `/api/packages/${encodeURIComponent(packageId)}`,
+    signal
+  );
+
+  const parsed =
+    packageDetailResponseSchema.parse(
+      result
+    );
+
+  return parsed.data;
 }

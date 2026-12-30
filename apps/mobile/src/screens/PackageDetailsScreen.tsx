@@ -4,6 +4,7 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 
 import type {
@@ -14,16 +15,22 @@ import type {
   ExploreStackParamList,
 } from "../navigation/types";
 
-import {
-  useCatalog,
-} from "../context/CatalogContext";
+
 
 import { colors, spacing } from "../theme";
-import { packageDetails } from "../data/packageDetails";
 
 import PackageInformation from "../components/PackageInformation";
 import PriceBreakdown from
   "../components/PriceBreakdown";
+import { useCallback } from "react";
+
+import {
+  fetchPackageDetails,
+} from "../services/packageApi";
+
+import {
+  useRemoteResource,
+} from "../hooks/useRemoteResource";
 
 type Props = NativeStackScreenProps<
   ExploreStackParamList,
@@ -35,19 +42,93 @@ export default function PackageDetailsScreen({
   navigation,
 }: Props) {
   const { packageId, travelType } = route.params;
-  const { packages } = useCatalog();
-  const trip = packages.find(
-    (item) => item.id === packageId
-  );
-  const details = packageDetails[packageId];
+ const loadDetails = useCallback(
+  (signal: AbortSignal) =>
+    fetchPackageDetails(
+      packageId,
+      signal
+    ),
+  [packageId]
+);
 
-  if (!trip) {
-    return (
-      <View style={styles.container}>
-        <Text>Package not found.</Text>
-      </View>
-    );
-  }
+const {
+  data,
+  loading,
+  error,
+  retry,
+} = useRemoteResource(loadDetails);
+
+if (loading) {
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          justifyContent: "center",
+          alignItems: "center",
+        },
+      ]}
+    >
+      <ActivityIndicator
+        size="large"
+        color={colors.primary}
+      />
+
+      <Text
+        style={styles.description}
+      >
+        Loading package details...
+      </Text>
+    </View>
+  );
+}
+
+if (error || !data) {
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          padding: spacing.lg,
+          justifyContent: "center",
+        },
+      ]}
+    >
+      <Text style={styles.heading}>
+        Unable to load package
+      </Text>
+
+      <Text style={styles.description}>
+        {error ?? "Package not found"}
+      </Text>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={retry}
+        style={{
+          backgroundColor: colors.primary,
+          padding: 15,
+          borderRadius: 12,
+          marginTop: 15,
+        }}
+      >
+        <Text
+          style={{
+            color: colors.surface,
+            fontWeight: "700",
+            textAlign: "center",
+          }}
+        >
+          Retry
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const trip = data.package;
+
+const details = data.details;
 
 
   return (

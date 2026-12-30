@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useCallback } from "react";
 
 import {
   FlatList,
@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
   Pressable,
+  ActivityIndicator,
 } from "react-native";
 
 import {
@@ -24,8 +25,12 @@ import TravelTypeSelector from "../components/TravelTypeSelector";
 import PackageFiltersModal from "../components/PackageFiltersModal";
 
 import {
-  useCatalog,
-} from "../context/CatalogContext";
+  fetchPackagePage,
+} from "../services/packageApi";
+
+import {
+  useRemoteResource,
+} from "../hooks/useRemoteResource";
 
 import { colors, spacing, radius } from "../theme";
 
@@ -45,9 +50,6 @@ import {
   useDebouncedValue,
 } from "../hooks/useDebouncedValue";
 
-import {
-  filterPackages,
-} from "../utils/filterPackages";
 import PackageActions from "../components/PackageActions";
 
 import {
@@ -62,7 +64,6 @@ type Props = NativeStackScreenProps<
 export default function HomeScreen({
   navigation,
 }: Props) {
-  const { packages } = useCatalog();
   const {
   travelType,
   setTravelType,
@@ -86,19 +87,53 @@ export default function HomeScreen({
 
   // Derive filtered data using useMemo.
 
-  const displayedPackages = useMemo(() => {
-  return filterPackages(
-    packages,
-    debouncedSearch,
-    travelType,
-    filters
-  );
-}, [
-  packages,
+  const searchKey = JSON.stringify({
   debouncedSearch,
   travelType,
   filters,
-]);
+});
+
+const [pageState, setPageState] =
+  useState({
+    key: "",
+    page: 1,
+  });
+
+const page =
+  pageState.key === searchKey
+    ? pageState.page
+    : 1;
+
+const loadPage = useCallback(
+  (signal: AbortSignal) =>
+    fetchPackagePage(
+      debouncedSearch,
+      travelType,
+      filters,
+      page,
+      10,
+      signal
+    ),
+  [
+    debouncedSearch,
+    travelType,
+    filters,
+    page,
+  ]
+);
+
+const {
+  data: pageResult,
+  loading,
+  error,
+  retry,
+} = useRemoteResource(loadPage);
+
+const displayedPackages =
+  pageResult?.data ?? [];
+
+const pagination =
+  pageResult?.pagination;
 
   const activeFilterCount = [
     filters.maxBudget !== null,
@@ -268,12 +303,12 @@ export default function HomeScreen({
             />
 
             <View style={styles.resultRow}>
-              <Text style={styles.count}>
-                {displayedPackages.length}{" "}
-                {displayedPackages.length === 1
-                  ? "package"
-                  : "packages"}{" "}
-                found
+             <Text style={styles.count}>
+                  {loading
+                  ? "Searching..."
+                  : error
+                    ? "Unable to load results"
+                    : `${pagination?.total ?? 0} packages found`}
               </Text>
 
               {(activeFilterCount > 0 ||
@@ -292,29 +327,118 @@ export default function HomeScreen({
         }
 
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>
-              No trips found
-            </Text>
+  <View style={styles.emptyContainer}>
+    {loading ? (
+      <>
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+        />
 
-            <Text style={styles.emptyDescription}>
-              Try another destination or change
-              your filters.
-            </Text>
+        <Text style={styles.emptyDescription}>
+          Loading travel packages...
+        </Text>
+      </>
+    ) : error ? (
+      <>
+        <Text style={styles.emptyTitle}>
+          Request Failed
+        </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={clearFilters}
-              style={styles.detailsButton}
-            >
-              <Text
-                style={styles.detailsButtonText}
-              >
-                Reset Search & Filters
-              </Text>
-            </Pressable>
-          </View>
+        <Text style={styles.emptyDescription}>
+          {error}
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          style={styles.detailsButton}
+          onPress={retry}
+        >
+          <Text style={styles.detailsButtonText}>
+            Retry
+          </Text>
+        </Pressable>
+      </>
+    ) : (
+      <>
+        <Text style={styles.emptyTitle}>
+          No trips found
+        </Text>
+
+        <Text style={styles.emptyDescription}>
+          Try another destination or
+          change your filters.
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={clearFilters}
+          style={styles.detailsButton}
+        >
+          <Text style={styles.detailsButtonText}>
+            Reset Search & Filters
+          </Text>
+        </Pressable>
+      </>
+    )}
+  </View>
+}
+ListFooterComponent={
+  pagination &&
+  pagination.totalPages > 1 ? (
+    <View style={styles.quickActions}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={page <= 1}
+        style={[
+          styles.quickButton,
+          page <= 1 &&
+            styles.disabledButton,
+        ]}
+        onPress={() =>
+          setPageState({
+            key: searchKey,
+            page: page - 1,
+          })
         }
+      >
+        <Text style={styles.quickButtonText}>
+          Previous
+        </Text>
+      </Pressable>
+
+      <View
+        style={{
+          justifyContent: "center",
+        }}
+      >
+        <Text style={styles.count}>
+          {page} / {pagination.totalPages}
+        </Text>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={!pagination.hasNext}
+        style={[
+          styles.quickButton,
+          !pagination.hasNext &&
+            styles.disabledButton,
+        ]}
+        onPress={() =>
+          setPageState({
+            key: searchKey,
+            page: page + 1,
+          })
+        }
+      >
+        <Text style={styles.quickButtonText}>
+          Next
+        </Text>
+      </Pressable>
+    </View>
+  ) : undefined
+}
       />
 
       {showFilters && (

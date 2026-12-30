@@ -1,3 +1,4 @@
+import type { PriceQuote } from "./pricing";
 export const travelTypes = [
   "Solo",
   "Couple",
@@ -27,6 +28,7 @@ export interface TravelPackage {
   nights: number;
   inclusions: string[];
   totalsInPaise: Record<TravelType, number>;
+  quotes?: Record<TravelType, PriceQuote>;
 }
 
 // Day-wise itinerary
