@@ -1,0 +1,27 @@
+TRIPWEAVE - Session 1.2 complete snapshot
+
+Extract the entire ZIP to a NEW directory. Do not copy App.tsx alone.
+Open the extracted TripWeave folder containing README.md in VS Code.
+In the terminal run:
+  cd apps/mobile
+  npm ci
+  npm run typecheck
+  npm start
+
+The following files must exist relative to apps/mobile:
+App.tsx
+src/screens/HomeScreen.tsx
+src/theme/index.ts
+src/components/PackageCard.tsx
+src/components/TravelTypeSelector.tsx
+src/data/packages.ts
+src/types/travel.ts
+src/utils/formatMoney.ts
+package.json
+package-lock.json
+index.ts
+app.json
+tsconfig.json
+
+The web, admin and backend folders are placeholders for future sessions.
+Dependencies (node_modules) are installed with npm ci.
